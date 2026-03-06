@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* ─── Tailwind v4: declare dark variant using class strategy ─── */
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brandred: #E63946;
+  --color-brandred-light: #F8B4B4;
+  --color-brandred-dark: #D62246;
+}
+
+/* ─── Body background colors ─── */
+@layer base {
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark body {
+    background-color: #0f172a;
+    color: #e2e8f0;
+  }
+
+  /* ─── Hide scrollbar everywhere, still scrollable ─── */
+  * {
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE */
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    /* Chrome / Safari / Edge */
+  }
+}
+
+/* ─── Toast slide-in animation ─── */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(110%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.28s ease-out forwards;
+}

@@ -1,0 +1,38 @@
+name: ticketoon
+description: "Cinema ticket booking app"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  google_fonts: ^6.2.1
+  dio: ^5.4.3+1
+  shared_preferences: ^2.3.3
+  socket_io_client: ^2.0.3+1
+  blue_thermal_printer: ^1.2.3
+  esc_pos_utils: ^1.1.0
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.11.0
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/image/ticketoonhd.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/image/

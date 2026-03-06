@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  email      String   @unique @db.VarChar(100)
+  password   String   @db.VarChar(255)
+  role       UserRole @default(kasir)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  orders Order[]
+
+  @@map("users")
+}
+
+model Studio {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(50)
+  total_rows    Int      @default(13)
+  seats_per_row Int      @default(12)
+  total_seats   Int      @default(156)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  seats     Seat[]
+  showtimes Showtime[]
+
+  @@map("studios")
+}
+
+model Seat {
+  id          Int      @id @default(autoincrement())
+  studio_id   Int
+  row_label   String   @db.VarChar(2)
+  seat_number Int
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+
+  studio     Studio      @relation(fields: [studio_id], references: [id], onDelete: Cascade)
+  orderSeats OrderSeat[]
+
+  @@unique([studio_id, row_label, seat_number], name: "uniq_seat")
+  @@map("seats")
+}
+
+model Film {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(200)
+  synopsis    String?   @db.Text
+  genre       String?   @db.VarChar(100)
+  poster_url  String?   @db.VarChar(500)
+  duration    Int
+  rating      FilmRating @default(SU)
+  is_active   Boolean   @default(true)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  showtimes Showtime[]
+
+  @@map("films")
+}
+
+model Showtime {
+  id         Int            @id @default(autoincrement())
+  film_id    Int
+  studio_id  Int
+  show_date  DateTime       @db.Date
+  show_time  DateTime       @db.Time(0)
+  price      Decimal        @db.Decimal(10, 2)
+  status     ShowtimeStatus @default(scheduled)
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+
+  film   Film   @relation(fields: [film_id], references: [id], onDelete: Cascade)
+  studio Studio @relation(fields: [studio_id], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@unique([studio_id, show_date, show_time], name: "uniq_showtime")
+  @@map("showtimes")
+}
+
+model Food {
+  id         Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  price      Decimal  @db.Decimal(10, 2)
+  stock      Int      @default(0)
+  type       FoodType
+  image_url  String?  @db.VarChar(500)
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  orderFoods OrderFood[]
+
+  @@map("foods")
+}
+
+model Order {
+  id                 Int           @id @default(autoincrement())
+  order_code         String        @unique @db.VarChar(30)
+  user_id            Int
+  showtime_id        Int
+  customer_name      String?       @db.VarChar(100)
+  total_ticket_price Decimal       @default(0) @db.Decimal(10, 2)
+  total_food_price   Decimal       @default(0) @db.Decimal(10, 2)
+  total_price        Decimal       @default(0) @db.Decimal(10, 2)
+  status             OrderStatus   @default(pending)
+  payment_method     PaymentMethod?
+  paid_at            DateTime?
+  expired_at         DateTime?
+  created_at         DateTime      @default(now())
+  updated_at         DateTime      @updatedAt
+
+  user       User        @relation(fields: [user_id], references: [id])
+  showtime   Showtime    @relation(fields: [showtime_id], references: [id])
+  orderSeats OrderSeat[]
+  orderFoods OrderFood[]
+
+  @@index([showtime_id, status])
+  @@map("orders")
+}
+
+model OrderSeat {
+  id         Int      @id @default(autoincrement())
+  order_id   Int
+  seat_id    Int
+  price      Decimal  @db.Decimal(10, 2)
+  created_at DateTime @default(now())
+
+  order Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  seat  Seat  @relation(fields: [seat_id], references: [id])
+
+  @@unique([order_id, seat_id], name: "uniq_order_seat")
+  @@index([seat_id])
+  @@map("order_seats")
+}
+
+model OrderFood {
+  id         Int      @id @default(autoincrement())
+  order_id   Int
+  food_id    Int
+  quantity   Int      @default(1)
+  price      Decimal  @db.Decimal(10, 2)
+  subtotal   Decimal  @db.Decimal(10, 2)
+  created_at DateTime @default(now())
+
+  order Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  food  Food  @relation(fields: [food_id], references: [id])
+
+  @@map("order_foods")
+}
+
+enum UserRole {
+  admin
+  kasir
+}
+
+enum FilmRating {
+  SU
+  R13  @map("13+")
+  R17  @map("17+")
+  R21  @map("21+")
+}
+
+enum ShowtimeStatus {
+  scheduled
+  playing
+  finished
+  cancelled
+}
+
+enum FoodType {
+  food
+  drink
+  combo
+}
+
+enum OrderStatus {
+  pending
+  paid
+  cancelled
+  expired
+}
+
+enum PaymentMethod {
+  cash
+  qris
+  ewallet
+  bank_transfer
+}
