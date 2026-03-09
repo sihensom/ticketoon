@@ -40,7 +40,7 @@
 
 | Komponen | Deskripsi | Pengguna |
 |---|---|---|
-| **ticketoon** (Mobile App) | Aplikasi Flutter untuk kasir melakukan pemesanan tiket & makanan, memilih kursi real-time, dan mencetak struk via thermal printer | **Kasir** |
+| **ticketoon** (Mobile App) | Aplikasi Flutter untuk kasir melakukan pemesanan tiket & makanan, memilih kursi real-time, dan mencetak struk via thermal printer. Sekarang juga melayani pelanggan dengan role-based navigation | **Kasir & Pelanggan** |
 | **ticketoon-web** (Web Dashboard) | Dashboard admin berbasis React untuk mengelola film, studio, jadwal tayang, makanan/minuman, dan melihat laporan pesanan | **Admin** |
 | **ticketoon-api** (Backend API) | REST API sebagai backend utama yang menangani autentikasi, CRUD data, real-time seat update, dan logika bisnis | **Semua** |
 
@@ -117,12 +117,22 @@ Aplikasi menggunakan Socket.IO untuk sinkronisasi kursi real-time.
   ```javascript
   socket.emit('join_showtime', { showtimeId: 1 });
   ```
+- `join_user`: Bergabung ke room user untuk notifikasi.
+  ```javascript
+  socket.emit('join_user', { userId: 1 });
+  ```
 
 ### Server → Client
 - `seat_update`: Diterima ketika ada perubahan status kursi (pindah/bayar/batal).
   ```javascript
   socket.on('seat_update', (data) => {
     // data: { showtimeId, seats: [...] }
+  });
+  ```
+- `payment:notification`: Notifikasi status pembayaran.
+  ```javascript
+  socket.on('payment:notification', (data) => {
+    // data: { orderId, status, message }
   });
   ```
 
@@ -144,11 +154,18 @@ Dapatkan visibilitas penuh terhadap performa API Anda secara langsung di termina
 | Method | Endpoint | Deskripsi |
 |---|---|---|
 | POST | `/api/auth/login` | Autentikasi User |
+| POST | `/api/auth/register` | Register new Pelanggan |
 | GET | `/api/films` | Daftar Film |
 | GET | `/api/studios` | Daftar Studio |
 | GET | `/api/showtimes` | Jadwal Tayang |
 | POST | `/api/orders` | Buat Pesanan Baru |
+| GET | `/api/orders/pending-verification` | Get orders waiting verification (kasir/admin) |
+| POST | `/api/orders/:id/upload-payment-proof` | Upload payment proof (pelanggan) |
+| POST | `/api/orders/:id/verify` | Verify payment (kasir/admin) |
+| POST | `/api/orders/:id/reject` | Reject payment (kasir/admin) |
 | GET | `/api/foods` | Daftar Makanan |
+| GET | `/api/settings` | Get payment settings (public) |
+| PUT | `/api/settings` | Update payment settings (admin only) |
 
 ---
 
@@ -158,6 +175,47 @@ Dapatkan visibilitas penuh terhadap performa API Anda secara langsung di termina
 |---|---|---|
 | **Admin** | `admin@cinema.com` | `admin123` |
 | **Kasir** | `kasir1@cinema.com` | `kasir123` |
+| **Pelanggan** | Siapa pun dapat register via aplikasi | - |
+
+---
+
+## 👥 Role Pelanggan
+
+Pelanggan adalah pengguna baru yang dapat memesan tiket secara mandiri melalui aplikasi mobile ticketoon. Berikut fitur yang tersedia:
+
+- **Registrasi**: Pelanggan dapat mendaftar sendiri melalui aplikasi mobile
+- **Browse Film**: Melihat daftar film yang sedang tayang
+- **Jadwal Tayang**: Melihat jadwal tayang berdasarkan studio dan waktu
+- **Pemesanan Tiket**: Memilih kursi secara online
+- **Pemesanan Makanan/Minuman**: Memesan makanan dan minuman selain tiket
+- **Pembayaran**: Melalui QRIS, Rekening Transfer, atau Cash
+
+### Metode Pembayaran
+| Metode | Deskripsi |
+|---|---|
+| **QRIS** | Scan QRIS → Upload bukti transfer → Tunggu verifikasi kasir |
+| **Rekening Transfer** | Transfer ke rekening → Upload bukti transfer → Tunggu verifikasi kasir |
+| **Cash** | Bayar langsung di loket (berlaku hingga 10 menit sebelum tayang) |
+
+> **Catatan**: Pembayaran QRIS dan Rekening Transfer harus diverifikasi oleh kasir sebelum tiket dikonfirmasi.
+
+---
+
+## 💳 Payment Flow
+
+Alur pembayaran ticketoon untuk pelanggan:
+
+1. **Pemesanan**: Pelanggan memilih film, jadwal, kursi, dan pesan makanan/minuman
+2. **Metode Pembayaran**: Pelanggan memilih metode pembayaran (QRIS/Rekening Transfer/Cash)
+3. **Pembayaran**:
+   - **QRIS/Rekening Transfer**: Pelanggan upload bukti pembayaran → Pesanan menunggu verifikasi kasir
+   - **Cash**: Pesanan langsung aktif dengan batas waktu 10 menit sebelum showtime
+4. **Verifikasi**:
+   - Kasir menerima notifikasi pesanan masuk
+   - Kasir memverifikasi bukti pembayaran (untuk QRIS/Rekening)
+   - Jika valid: Tiket dikonfirmasi → Pelanggan menerima notifikasi
+   - Jika tidak valid: Kasir menolak → Pelanggan dapat upload ulang bukti
+5. **Selesai**: Tiket terkonfirmasi dan siap digunakan
 
 ---
 

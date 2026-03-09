@@ -38,12 +38,17 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ============================================
 -- TABLE: users
 -- ============================================
+-- Role enum added 'pelanggan' for customer account type
+-- 'admin'   - Administrator with full access
+-- 'kasir'   - Cashier with transaction access
+-- 'pelanggan' - Customer/regular user for online bookings
+-- ============================================
 CREATE TABLE `users` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(100) NOT NULL,
     `email` VARCHAR(100) NOT NULL,
     `password` VARCHAR(255) NOT NULL,
-    `role` ENUM('admin', 'kasir') NOT NULL DEFAULT 'kasir',
+    `role` ENUM('admin', 'kasir', 'pelanggan') NOT NULL DEFAULT 'pelanggan',
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updated_at` DATETIME(3) NOT NULL,
 
@@ -138,17 +143,33 @@ CREATE TABLE `foods` (
 -- ============================================
 -- TABLE: orders
 -- ============================================
+-- New fields added for payment verification:
+--   - customer_phone: Customer contact number for booking
+--   - payment_proof: URL/path to uploaded payment proof image
+--   - payment_status: Status of payment verification (pending/verified/rejected)
+--   - verified_by: Foreign key to user who verified the payment
+-- Status enum added 'pending_verification' for orders awaiting payment review
+-- ============================================
 CREATE TABLE `orders` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `order_code` VARCHAR(30) NOT NULL,
     `user_id` INTEGER NOT NULL,
     `showtime_id` INTEGER NOT NULL,
     `customer_name` VARCHAR(100) NULL,
+    -- NEW: Customer phone number for booking confirmation
+    `customer_phone` VARCHAR(20) NULL,
     `total_ticket_price` DECIMAL(10, 2) NOT NULL DEFAULT 0,
     `total_food_price` DECIMAL(10, 2) NOT NULL DEFAULT 0,
     `total_price` DECIMAL(10, 2) NOT NULL DEFAULT 0,
-    `status` ENUM('pending', 'paid', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
+    -- Status enum updated: added 'pending_verification' for orders awaiting admin verification
+    `status` ENUM('pending', 'pending_verification', 'paid', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
     `payment_method` ENUM('cash', 'qris', 'ewallet', 'bank_transfer') NULL,
+    -- NEW: URL to payment proof image uploaded by customer
+    `payment_proof` VARCHAR(500) NULL,
+    -- NEW: Payment verification status (pending/verified/rejected)
+    `payment_status` ENUM('pending', 'verified', 'rejected') NULL,
+    -- NEW: Foreign key to user who verified the payment (typically admin)
+    `verified_by` INTEGER NULL,
     `paid_at` DATETIME(3) NULL,
     `expired_at` DATETIME(3) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -190,6 +211,24 @@ CREATE TABLE `order_foods` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ============================================
+-- TABLE: settings
+-- ============================================
+-- Stores application settings and configuration
+-- Used for dynamic settings like cinema name, operating hours, etc.
+-- setting_key: Unique key identifier for the setting
+-- setting_value: Value of the setting (TEXT for flexibility)
+-- ============================================
+CREATE TABLE `settings` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `setting_key` VARCHAR(50) NOT NULL,
+    `setting_value` TEXT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `settings_setting_key_unique` (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
 -- FOREIGN KEYS
 -- ============================================
 ALTER TABLE `seats` ADD CONSTRAINT `seats_studio_id_fkey`
@@ -211,6 +250,11 @@ ALTER TABLE `orders` ADD CONSTRAINT `orders_user_id_fkey`
 ALTER TABLE `orders` ADD CONSTRAINT `orders_showtime_id_fkey`
     FOREIGN KEY (`showtime_id`) REFERENCES `showtimes`(`id`)
     ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- NEW: Foreign key for verified_by field (user who verified the payment)
+ALTER TABLE `orders` ADD CONSTRAINT `orders_verified_by_fkey`
+    FOREIGN KEY (`verified_by`) REFERENCES `users`(`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE `order_seats` ADD CONSTRAINT `order_seats_order_id_fkey`
     FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`)
@@ -280,6 +324,10 @@ INSERT INTO `users` (`name`, `email`, `password`, `role`, `created_at`, `updated
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `created_at`, `updated_at`) VALUES
 ('Kasir 1', 'kasir1@cinema.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'kasir', NOW(3), NOW(3)),
 ('Kasir 2', 'kasir2@cinema.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'kasir', NOW(3), NOW(3));
+
+-- Password: pelanggan123 (bcrypt hash, rounds=10) - Sample customer account
+INSERT INTO `users` (`name`, `email`, `password`, `role`, `created_at`, `updated_at`) VALUES
+('Pelanggan Demo', 'pelanggan@demo.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'pelanggan', NOW(3), NOW(3));
 
 -- ============================================
 -- SEED DATA: Studios
@@ -369,10 +417,27 @@ INSERT INTO `foods` (`name`, `price`, `stock`, `type`, `image_url`, `is_active`,
 ('Combo 2 (Popcorn L + 2 Coca Cola)',   55000, 40, 'combo', 'https://images.unsplash.com/photo-1558089687-f282ffcbc126?auto=format&fit=crop&q=80&w=400', true, NOW(3), NOW(3));
 
 -- ============================================
+-- SEED DATA: Settings
+-- ============================================
+-- Default application settings for cinema management
+-- ============================================
+INSERT INTO `settings` (`setting_key`, `setting_value`, `created_at`, `updated_at`) VALUES
+('cinema_name', 'TICKETOON Cinema', NOW(3), NOW(3)),
+('cinema_address', 'Jl. Sudirman No. 123, Jakarta Pusat', NOW(3), NOW(3)),
+('cinema_phone', '+62 21 1234 5678', NOW(3), NOW(3)),
+('cinema_email', 'info@ticketoon.com', NOW(3), NOW(3)),
+('operating_hours_open', '10:00:00', NOW(3), NOW(3)),
+('operating_hours_close', '23:00:00', NOW(3), NOW(3)),
+('order_expiry_minutes', '30', NOW(3), NOW(3)),
+('enable_online_booking', 'true', NOW(3), NOW(3)),
+('enable_payment_verification', 'true', NOW(3), NOW(3));
+
+-- ============================================
 -- SELESAI! Database siap digunakan.
 -- ============================================
 -- Akun Default:
---   Admin  : admin@cinema.com  / admin123
---   Kasir 1: kasir1@cinema.com / kasir123
---   Kasir 2: kasir2@cinema.com / kasir123
+--   Admin     : admin@cinema.com    / admin123
+--   Kasir 1   : kasir1@cinema.com  / kasir123
+--   Kasir 2   : kasir2@cinema.com  / kasir123
+--   Pelanggan : pelanggan@demo.com / pelanggan123
 -- ============================================

@@ -5,6 +5,7 @@ import 'package:ticketoon/providers/auth_provider.dart';
 import 'package:ticketoon/providers/notification_provider.dart';
 import 'package:ticketoon/screen/login/login_screen.dart';
 import 'package:ticketoon/screen/splashscreen/splashscreen.dart';
+import 'package:ticketoon/screen/register/register_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -260,6 +261,7 @@ class MyApp extends StatelessWidget {
         home: const SplashScreen(),
         routes: {
           '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
         },
       ),
     );

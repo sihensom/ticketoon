@@ -1,7 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const generateOrderCode = require('../../utils/generateOrderCode');
-const { broadcastSeatUpdate } = require('../../config/socket');
+const { broadcastSeatUpdate, getIO } = require('../../config/socket');
 const logger = require('../../utils/logger');
 
 const getAllOrders = async (filters, user) => {
@@ -217,4 +217,147 @@ const cancelOrder = async (id) => {
     return order;
 };
 
-module.exports = { getAllOrders, getOrderById, createOrder, payOrder, cancelOrder };
+const getPendingVerification = async () => {
+    return await prisma.order.findMany({
+        where: { status: 'pending_verification' },
+        include: {
+            user: { select: { name: true, email: true } },
+            showtime: {
+                include: {
+                    film: { select: { title: true } },
+                    studio: { select: { name: true } },
+                },
+            },
+            _count: { select: { orderSeats: true, orderFoods: true } },
+        },
+        orderBy: { created_at: 'desc' },
+    });
+};
+
+const uploadPaymentProof = async (id, userId, filePath) => {
+    const order = await prisma.order.findUnique({
+        where: { id: parseInt(id) },
+    });
+
+    if (!order) {
+        throw { statusCode: 404, message: 'Order not found' };
+    }
+
+    if (order.user_id !== userId) {
+        throw { statusCode: 403, message: 'You can only upload payment proof for your own order' };
+    }
+
+    if (order.status !== 'pending') {
+        throw { statusCode: 400, message: 'Order must be in pending status to upload payment proof' };
+    }
+
+    const updatedOrder = await prisma.order.update({
+        where: { id: parseInt(id) },
+        data: {
+            status: 'pending_verification',
+            payment_proof: filePath,
+            payment_status: 'pending_verification',
+        },
+    });
+
+    logger.orderPaymentProofUploaded(updatedOrder.order_code, userId);
+    return updatedOrder;
+};
+
+const verifyPayment = async (id, adminUser) => {
+    const order = await prisma.order.findUnique({
+        where: { id: parseInt(id) },
+        include: { orderFoods: true },
+    });
+
+    if (!order) {
+        throw { statusCode: 404, message: 'Order not found' };
+    }
+
+    if (order.status !== 'pending_verification') {
+        throw { statusCode: 400, message: 'Order must be in pending_verification status to verify' };
+    }
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+        for (const item of order.orderFoods) {
+            await tx.food.update({
+                where: { id: item.food_id },
+                data: { stock: { decrement: item.quantity } },
+            });
+        }
+
+        return await tx.order.update({
+            where: { id: parseInt(id) },
+            data: {
+                status: 'paid',
+                payment_status: 'verified',
+                paid_at: new Date(),
+                verified_by: adminUser.name,
+            },
+        });
+    });
+
+    logger.orderPaymentVerified(updatedOrder.order_code, adminUser.name);
+
+    const io = getIO();
+    if (io) {
+        io.to(`user:${order.user_id}`).emit('payment:verified', {
+            order_id: updatedOrder.id,
+            order_code: updatedOrder.order_code,
+            message: 'Your payment has been verified',
+            timestamp: new Date().toISOString(),
+        });
+    }
+
+    return updatedOrder;
+};
+
+const rejectPayment = async (id, adminUser) => {
+    const order = await prisma.order.findUnique({
+        where: { id: parseInt(id) },
+    });
+
+    if (!order) {
+        throw { statusCode: 404, message: 'Order not found' };
+    }
+
+    if (order.status !== 'pending_verification') {
+        throw { statusCode: 400, message: 'Order must be in pending_verification status to reject' };
+    }
+
+    const updatedOrder = await prisma.order.update({
+        where: { id: parseInt(id) },
+        data: {
+            status: 'pending',
+            payment_status: 'rejected',
+            payment_proof: null,
+            verified_by: adminUser.name,
+        },
+    });
+
+    logger.orderPaymentRejected(updatedOrder.order_code, adminUser.name);
+
+    const io = getIO();
+    if (io) {
+        io.to(`user:${order.user_id}`).emit('payment:rejected', {
+            order_id: updatedOrder.id,
+            order_code: updatedOrder.order_code,
+            message: 'Your payment has been rejected. Please upload a valid payment proof.',
+            timestamp: new Date().toISOString(),
+        });
+    }
+
+    return updatedOrder;
+};
+
+module.exports = {
+    getAllOrders,
+    getOrderById,
+    createOrder,
+    payOrder,
+    cancelOrder,
+    getPendingVerification,
+    uploadPaymentProof,
+    verifyPayment,
+    rejectPayment,
+};

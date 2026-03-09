@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../home/home_screen.dart';
 import '../order/food_selection_screen.dart';
 import '../profile/profile_screen.dart';
+import '../customer/customer_home_screen.dart';
+import '../customer/customer_order_history_screen.dart';
+import '../kasir/notifications_screen.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -15,12 +18,11 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 1; // Default to Movies
+  int _currentIndex = 1;
 
   @override
   void initState() {
     super.initState();
-    // Welcome notification on enter
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
       final notif = context.read<NotificationProvider>();
@@ -30,21 +32,64 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  final List<Widget> _screens = [
-    const ProfileScreen(),
-    const HomeScreen(),
-    const FoodSelectionScreen(isStandalone: true),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final role = auth.role;
+
+    if (role == 'pelanggan') {
+      return _buildPelangganNavigation();
+    } else {
+      return _buildKasirNavigation();
+    }
+  }
+
+  Widget _buildPelangganNavigation() {
     return Scaffold(
       backgroundColor: const Color(0xFF141414),
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: const [
+          CustomerHomeScreen(),
+          CustomerOrderHistoryScreen(),
+          ProfileScreen(),
+        ],
+      ),
+      bottomNavigationBar: _buildPelangganBottomNav(),
+    );
+  }
+
+  Widget _buildKasirNavigation() {
+    return Scaffold(
+      backgroundColor: const Color(0xFF141414),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: const [
+          ProfileScreen(),
+          HomeScreen(),
+          FoodSelectionScreen(isStandalone: true),
+        ],
       ),
       bottomNavigationBar: _buildCustomBottomNav(),
+    );
+  }
+
+  Widget _buildPelangganBottomNav() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFF1C1A1A),
+        border: Border(top: BorderSide(color: Color(0xFF2A2A2A), width: 1)),
+      ),
+      padding: const EdgeInsets.only(bottom: 20, top: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildNavItem(icon: Icons.home_outlined, label: 'HOME', index: 0),
+          _buildNavItem(
+              icon: Icons.history_outlined, label: 'HISTORY', index: 1),
+          _buildNavItem(icon: Icons.person_outline, label: 'PROFILE', index: 2),
+        ],
+      ),
     );
   }
 
@@ -333,19 +378,27 @@ class NotificationPanel extends StatelessWidget {
 
 // ─── NOTIFICATION BELL BUTTON ───
 class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key});
+  final bool isKasirScreen;
+  const NotificationBell({super.key, this.isKasirScreen = false});
 
   @override
   Widget build(BuildContext context) {
     return Consumer<NotificationProvider>(
       builder: (ctx, notif, _) => GestureDetector(
         onTap: () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => const NotificationPanel(),
-          );
+          if (isKasirScreen) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            );
+          } else {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const NotificationPanel(),
+            );
+          }
         },
         child: Stack(
           clipBehavior: Clip.none,

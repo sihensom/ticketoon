@@ -34,10 +34,13 @@ const register = async (data) => {
     }
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
+    // Always force role to 'pelanggan' for public registration
     const user = await prisma.user.create({
         data: {
-            ...data,
+            name: data.name,
+            email: data.email,
             password: hashedPassword,
+            role: 'pelanggan', // Force role to pelanggan
         },
     });
 

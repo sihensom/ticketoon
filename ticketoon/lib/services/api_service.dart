@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import '../config/api_config.dart';
+import 'package:ticketoon/config/api_config.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -54,5 +54,34 @@ class ApiService {
     });
   }
 
-  // Add other methods as needed
+  Future<Response> register(String name, String email, String password) async {
+    return await _dio.post('/auth/register', data: {
+      'name': name,
+      'email': email,
+      'password': password,
+    });
+  }
+
+  Future<Response> getSettings() async {
+    return await _dio.get('/settings');
+  }
+
+  Future<Response> getOrders() async {
+    return await _dio.get('/orders');
+  }
+
+  Future<Response> uploadPaymentProof(int orderId, String filePath) async {
+    final formData = FormData.fromMap({
+      'payment_proof': await MultipartFile.fromFile(filePath),
+    });
+    return await _dio.post('/orders/$orderId/payment-proof', data: formData);
+  }
+
+  Future<Response> verifyPayment(int orderId) async {
+    return await _dio.post('/orders/$orderId/verify');
+  }
+
+  Future<Response> rejectPayment(int orderId) async {
+    return await _dio.post('/orders/$orderId/reject');
+  }
 }

@@ -14,6 +14,7 @@ const foodRoutes = require('./modules/food/food.routes');
 const orderRoutes = require('./modules/order/order.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const employeeRoutes = require('./modules/employee/employee.routes');
+const settingsRoutes = require('./modules/settings/settings.routes');
 
 const app = express();
 
@@ -104,6 +105,7 @@ app.use('/api/foods', foodRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/employees', employeeRoutes);
+app.use('/api/settings', settingsRoutes);
 
 // Root
 app.get('/', (req, res) => {

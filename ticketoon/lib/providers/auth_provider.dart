@@ -12,6 +12,7 @@ class AuthProvider with ChangeNotifier {
   User? get user => _user;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _token != null;
+  String get role => _user?.role ?? '';
 
   Future<bool> login(String email, String password) async {
     _isLoading = true;
@@ -32,6 +33,22 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> register(String name, String email, String password) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await _apiService.register(name, email, password);
+      _isLoading = false;
+      notifyListeners();
+      return response.statusCode == 201 || response.statusCode == 200;
     } catch (e) {
       _isLoading = false;
       notifyListeners();

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../providers/auth_provider.dart';
 import '../main/main_screen.dart';
+import '../register/register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -175,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Login untuk akses dashboard kasir',
+                          'Login untuk melanjutkan',
                           style: GoogleFonts.outfit(
                             color: Colors.white38,
                             fontSize: 14,
@@ -306,7 +307,31 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 20),
+                        Center(
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                PageRouteBuilder(
+                                  pageBuilder: (_, __, ___) => const RegisterScreen(),
+                                  transitionsBuilder: (_, a, __, child) =>
+                                      FadeTransition(opacity: a, child: child),
+                                  transitionDuration: const Duration(milliseconds: 400),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Belum punya akun? Daftar di sini',
+                              style: GoogleFonts.outfit(
+                                color: const Color(0xFFE63946),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
                         // Footer
                         Center(
                           child: Text(

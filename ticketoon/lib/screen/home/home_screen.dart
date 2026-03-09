@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../models/film_model.dart';
+import '../../providers/auth_provider.dart';
 import '../widgets/film_card.dart';
 import '../film/film_detail_screen.dart';
 import '../main/main_screen.dart';
+import '../kasir/notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -127,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           Row(
             children: [
-              const NotificationBell(),
+              const NotificationBell(isKasirScreen: true),
               const SizedBox(width: 16),
               Container(
                 width: 36,

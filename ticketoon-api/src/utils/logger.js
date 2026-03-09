@@ -142,4 +142,24 @@ const logger = winston.createLogger({
     ],
 });
 
+logger.orderCreated = (orderCode, userId, amount) => {
+    logger.info(`Order created`, { type: 'order', orderCode, userId, amount });
+};
+
+logger.orderPaid = (orderCode, paymentMethod) => {
+    logger.info(`Order paid via ${paymentMethod}`, { type: 'order', orderCode, paymentMethod });
+};
+
+logger.orderPaymentProofUploaded = (orderCode, userId) => {
+    logger.info(`Payment proof uploaded`, { type: 'order', orderCode, userId });
+};
+
+logger.orderPaymentVerified = (orderCode, verifiedBy) => {
+    logger.info(`Payment verified by ${verifiedBy}`, { type: 'order', orderCode, verifiedBy });
+};
+
+logger.orderPaymentRejected = (orderCode, rejectedBy) => {
+    logger.warn(`Payment rejected by ${rejectedBy}`, { type: 'order', orderCode, rejectedBy });
+};
+
 module.exports = logger;

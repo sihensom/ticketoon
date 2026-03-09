@@ -11,6 +11,8 @@ import Showtimes from './pages/Showtimes';
 import Foods from './pages/Foods';
 import Orders from './pages/Orders';
 import Profile from './pages/Profile';
+import Settings from './pages/Settings';
+import Notifications from './pages/Notifications';
 import Employees from './pages/Employees';
 import DashboardLayout from './layouts/DashboardLayout';
 import AuthLayout from './layouts/AuthLayout';
@@ -47,6 +49,8 @@ function App() {
                   <Route path="/showtimes" element={<Showtimes />} />
                   <Route path="/foods" element={<Foods />} />
                   <Route path="/orders" element={<Orders />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/notifications" element={<Notifications />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/employees" element={<Employees />} />
                 </Route>

@@ -26,6 +26,18 @@ function initSocket(server) {
             socket.leave(room);
         });
 
+        // Join a user room for payment notifications
+        socket.on('join:user', (userId) => {
+            const room = `user:${userId}`;
+            socket.join(room);
+        });
+
+        // Leave a user room
+        socket.on('leave:user', (userId) => {
+            const room = `user:${userId}`;
+            socket.leave(room);
+        });
+
         socket.on('disconnect', () => {
             monitor.recordSocket(-1);
         });
@@ -52,4 +64,14 @@ function broadcastSeatUpdate(showtimeId, seats) {
     }
 }
 
-module.exports = { initSocket, getIO, broadcastSeatUpdate };
+// Broadcast payment notification to a user
+function broadcastPaymentNotification(userId, notification) {
+    if (io) {
+        io.to(`user:${userId}`).emit('payment:notification', {
+            ...notification,
+            timestamp: new Date().toISOString(),
+        });
+    }
+}
+
+module.exports = { initSocket, getIO, broadcastSeatUpdate, broadcastPaymentNotification };
