@@ -2,10 +2,15 @@ import 'package:dio/dio.dart';
 import '../config/api_config.dart';
 
 class ApiService {
-  late Dio _dio;
+  static final ApiService _instance = ApiService._internal();
   String? _token;
+  late Dio _dio;
 
-  ApiService() {
+  factory ApiService() {
+    return _instance;
+  }
+
+  ApiService._internal() {
     _dio = Dio(BaseOptions(
       baseUrl: ApiConfig.baseUrl,
       connectTimeout: const Duration(seconds: 10),
@@ -32,6 +37,12 @@ class ApiService {
 
   void setToken(String? token) {
     _token = token;
+    // Also set directly in options for redundancy
+    if (token != null) {
+      _dio.options.headers['Authorization'] = 'Bearer $token';
+    } else {
+      _dio.options.headers.remove('Authorization');
+    }
   }
 
   Dio get dio => _dio;

@@ -6,6 +6,7 @@ const auth = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            console.log(`[AUTH] Unauthorized: No token provided for ${req.method} ${req.path}`);
             return res.status(401).json({
                 success: false,
                 message: 'Unauthorized: No token provided',
@@ -21,6 +22,7 @@ const auth = async (req, res, next) => {
         });
 
         if (!user) {
+            console.log(`[AUTH] Unauthorized: User not found for ID ${decoded.id}`);
             return res.status(401).json({
                 success: false,
                 message: 'Unauthorized: User not found',
@@ -30,6 +32,7 @@ const auth = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
+        console.log(`[AUTH] Unauthorized: Invalid token or error: ${error.message}`);
         return res.status(401).json({
             success: false,
             message: 'Unauthorized: Invalid token',
